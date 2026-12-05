@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.3
+
+- Gdy LM Studio nie załaduje modelu (`400 Failed to load model`), czat czeka 5 s i ponawia zapytanie raz. Model ładuje się przy pierwszym zapytaniu, a kilka osób piszących naraz potrafiło trafić w trwające ładowanie; drugie podejście trafia już w gotowy model. Stop przerywa czekanie.
+- Zamiast surowego JSON-a z serwera czat i podpowiedzi inline pokazują komunikat z przyczyną: zwykle brak pamięci, bo załadowany jest inny model albo kontekst lub liczba równoległych zapytań są za wysoko. Komunikat wskazuje też, gdzie jest dokładny powód (LM Studio → Developer → Logs).
+
 ## 0.34.2
 
 - Wywołanie narzędzia, które model napisał tekstem zamiast je wywołać (np. Qwen pisze `<tool_call><function=write_file>…` w turze bez narzędzi), czat pokazuje jako zwiniętą kartę z nazwą, plikiem i znacznikiem „nie uruchomiono”. Po rozwinięciu widać argumenty z zachowanymi wcięciami. Wcześniej cały plik leciał do czatu jako gołe akapity. Agent nie uznaje takiej odpowiedzi za koniec pracy: model dostaje informację, że nic się nie wykonało, i ma wywołać narzędzie naprawdę. W historii zamiast całego pliku zostaje krótka notka.

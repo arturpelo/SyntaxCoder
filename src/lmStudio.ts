@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import * as http from "http";
 import * as https from "https";
+import { setTimeout as sleep } from "timers/promises";
 import { getConfig } from "./config";
 import { t } from "./i18n";
 
@@ -78,6 +79,15 @@ function postStream(url: string, headers: Record<string, string>, body: string, 
     req.on("error", (err) => reject(signal.aborted ? err : new Error(t("netError", url, reason(err)))));
     req.end(body);
   });
+}
+
+// LM Studio ładuje model przy pierwszym zapytaniu (JIT) i odpowiada 400 „Failed to load model”,
+// gdy ładowanie się nie uda: brak pamięci albo kilka zapytań naraz trafiło w ładowanie.
+const LOAD_FAILED = /failed to load model/i;
+const LOAD_RETRY_MS = 5000;
+
+function serverError(status: number, text: string, model: string): Error {
+  return new Error(LOAD_FAILED.test(text) ? t("modelLoadFailed", model) : `LM Studio ${status}: ${text}`);
 }
 
 async function readText(stream: AsyncIterable<Uint8Array>): Promise<string> {
@@ -286,7 +296,7 @@ export async function complete(opts: {
   });
   if (!res.ok || !res.body) {
     const text = await res.text().catch(() => "");
-    throw new Error(`LM Studio ${res.status}: ${text || res.statusText}`);
+    throw serverError(res.status, text || res.statusText, opts.model);
   }
   let text = "";
   let truncated = false;
@@ -319,35 +329,38 @@ export async function streamChat(opts: {
   const cfg = getConfig();
   const model = await resolveModel();
   const effort = reasoningEffort(await modelInfo(model), cfg.reasoning);
-  const res = await postStream(
-    `${cfg.baseUrl}/chat/completions`,
-    {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${cfg.apiKey}`,
-    },
-    JSON.stringify({
-      model,
-      messages: opts.messages,
-      // Tura bez narzędzi (np. namysł agenta): pusta lista potrafi zmylić serwer, więc jej nie wysyłamy.
-      ...(opts.tools.length ? { tools: opts.tools } : {}),
-      temperature: cfg.temperature,
-      max_tokens: cfg.maxTokens,
-      ...(effort ? { reasoning_effort: effort } : {}),
-      stream: true,
-      // Ostatnie zdarzenie niesie liczbę tokenów (licznik kontekstu w czacie).
-      stream_options: { include_usage: true },
-    }),
-    opts.signal
-  );
+  const body = JSON.stringify({
+    model,
+    messages: opts.messages,
+    // Tura bez narzędzi (np. namysł agenta): pusta lista potrafi zmylić serwer, więc jej nie wysyłamy.
+    ...(opts.tools.length ? { tools: opts.tools } : {}),
+    temperature: cfg.temperature,
+    max_tokens: cfg.maxTokens,
+    ...(effort ? { reasoning_effort: effort } : {}),
+    stream: true,
+    // Ostatnie zdarzenie niesie liczbę tokenów (licznik kontekstu w czacie).
+    stream_options: { include_usage: true },
+  });
+  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` };
 
-  const status = res.statusCode ?? 0;
-  if (status === 401 || status === 403) {
-    res.resume();
-    throw new Error(t("authFailed", status));
-  }
-  if (status < 200 || status >= 300) {
+  // Nieudane ładowanie modelu ponawiamy raz: gdy inne zapytanie właśnie go ładowało, drugie trafia w gotowy model.
+  let res: http.IncomingMessage;
+  for (let attempt = 0; ; attempt++) {
+    res = await postStream(`${cfg.baseUrl}/chat/completions`, headers, body, opts.signal);
+    const status = res.statusCode ?? 0;
+    if (status === 401 || status === 403) {
+      res.resume();
+      throw new Error(t("authFailed", status));
+    }
+    if (status >= 200 && status < 300) {
+      break;
+    }
     const text = await readText(res).catch(() => "");
-    throw new Error(`LM Studio ${status}: ${text || res.statusMessage}`);
+    if (attempt === 0 && LOAD_FAILED.test(text)) {
+      await sleep(LOAD_RETRY_MS, undefined, { signal: opts.signal });
+      continue;
+    }
+    throw serverError(status, text || res.statusMessage || "", model);
   }
 
   const acc: StreamAcc = { content: "", reasoning: "", tools: new Map() };

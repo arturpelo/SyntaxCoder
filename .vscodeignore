@@ -12,6 +12,7 @@ AGENT.md
 .DS_Store
 PORADNIK-WYDANIE.pdf
 DEPLOY.pdf
+DEPLOY.txt
 test.*
 IntelliJ_Idea/**
 desktop.ini

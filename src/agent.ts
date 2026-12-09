@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { getConfig, workspaceRoot } from "./config";
-import { resolveModel, streamChat, type ChatMessage, type ToolCall, type ToolDef } from "./lmStudio";
+import { modelInfo, resolveModel, streamChat, type ChatMessage, type ToolCall, type ToolDef } from "./lmStudio";
 import { t } from "./i18n";
 import { callWebTool, webTools } from "./mcp";
 import { executeTool, fingerprint, isProtectedWrite, needsApproval, TOOL_DEFS, type ToolResult } from "./tools";
@@ -361,6 +361,66 @@ function editedPath(name: string, args: string): string | undefined {
   }
 }
 
+// Kontekst: po przepełnieniu LM Studio po cichu wycina środek rozmowy, a model zapomina, co już przeczytał,
+// czyta to drugi raz i bierze za nowe. Zanim do tego dojdzie, najstarsze wyniki narzędzi zastępuje znacznik.
+// Tokeny liczone z liczby znaków, ostrożnie (polski tekst i kod): zawyżenie = tylko wcześniejsze przycięcie.
+const CHARS_PER_TOKEN = 3;
+const TRIM_AT = 0.7;
+const TRIM_TO = 0.5;
+// Tyle ostatnich wyników narzędzi zostaje zawsze: na nich model właśnie pracuje.
+const KEEP_RECENT = 6;
+const TRIMMED_MARK = "[Output removed to free context.";
+
+export interface TrimmedCall {
+  name: string;
+  args: string;
+  text: string;
+}
+
+function messageChars(m: ChatMessage): number {
+  const calls = m.role === "tool" ? [] : (m.tool_calls ?? []);
+  return (m.content?.length ?? 0) + calls.reduce((n, c) => n + c.function.name.length + c.function.arguments.length, 0);
+}
+
+// Zwraca przycięte wywołania (z pierwotnym wynikiem), żeby ich ponowienie nie liczyło się jako powtórka.
+export function trimContext(messages: ChatMessage[], ctxMax: number | undefined): TrimmedCall[] {
+  if (!ctxMax) {
+    return [];
+  }
+  const budget = ctxMax * CHARS_PER_TOKEN;
+  let chars = messages.reduce((n, m) => n + messageChars(m), 0);
+  if (chars <= budget * TRIM_AT) {
+    return [];
+  }
+  const callsById = new Map<string, ToolCall>();
+  for (const m of messages) {
+    if (m.role === "assistant") {
+      for (const c of m.tool_calls ?? []) {
+        callsById.set(c.id, c);
+      }
+    }
+  }
+  const toolIdx = messages.flatMap((m, i) => (m.role === "tool" ? [i] : []));
+  const trimmed: TrimmedCall[] = [];
+  for (const i of toolIdx.slice(0, Math.max(0, toolIdx.length - KEEP_RECENT))) {
+    if (chars <= budget * TRIM_TO) {
+      break;
+    }
+    const m = messages[i] as Extract<ChatMessage, { role: "tool" }>;
+    if (m.content.length < 500 || m.content.startsWith(TRIMMED_MARK)) {
+      continue;
+    }
+    const call = callsById.get(m.tool_call_id);
+    const name = call?.function.name ?? "tool";
+    const args = call?.function.arguments ?? "";
+    const stub = `${TRIMMED_MARK} It came from ${name} ${args.slice(0, 300)}. Call the tool again if you still need it.]`;
+    chars -= m.content.length - stub.length;
+    trimmed.push({ name, args, text: m.content });
+    m.content = stub;
+  }
+  return trimmed;
+}
+
 // Jedna pętla model → narzędzia → model. Zwraca wykonane zmiany (zapis, komendy).
 async function loop(
   messages: ChatMessage[],
@@ -405,6 +465,13 @@ async function loop(
     // Tura namysłu idzie bez narzędzi; potem model wraca do pracy z nowym podejściem.
     const thinking = reflect;
     reflect = false;
+    const trimmed = trimContext(messages, (await modelInfo(await resolveModel())).ctxMax);
+    if (trimmed.length) {
+      for (const c of trimmed) {
+        seen.delete(`${c.name}\u0000${c.args || "{}"}\u0000${c.text}`);
+      }
+      opts.host.post({ type: "notice", text: t("contextTrimmed", trimmed.length) });
+    }
     const { message, cut } = await ask(messages, who, thinking ? [] : tools, opts);
     const calls = thinking ? [] : ((message as { tool_calls?: ToolCall[] }).tool_calls ?? []);
     // Urwane wywołanie (albo samo myślenie bez odpowiedzi) nie idzie dalej: model dostaje powód i próbuje krócej.

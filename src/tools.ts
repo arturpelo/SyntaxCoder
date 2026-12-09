@@ -40,6 +40,7 @@ const SKIP = new Set([
 const SECRET = /^(\.env(\..+)?|\.npmrc|\.pypirc|\.netrc|.+\.(pem|key|p12|pfx))$/i;
 const SECRET_OK = /\.(example|sample|template|dist)$/i;
 const MAX_READ = 400_000;
+const MAX_LINE = 2_000;
 const MAX_LIST = 400;
 const MAX_OUT = 80_000;
 
@@ -377,6 +378,14 @@ export function isSecretFile(abs: string): boolean {
   return SECRET.test(name) && !SECRET_OK.test(name);
 }
 
+// Obrazy wklejone jako base64 (np. w .md) i bardzo długie linie (minifikaty) zjadają kontekst modelu,
+// a niczego mu nie mówią — w podglądzie read_file zastępujemy je krótkim znacznikiem.
+const BASE64_DATA = /data:([\w.+-]+\/[\w.+-]+);base64,[A-Za-z0-9+/=]{200,}/g;
+function compactLine(line: string): string {
+  line = line.replace(BASE64_DATA, (m, mime: string) => `data:${mime};base64,[${Math.ceil(m.length / 1024)} KB omitted]`);
+  return line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)} … [+${line.length - MAX_LINE} chars]` : line;
+}
+
 async function readFile(rel: string, offset?: number, limit?: number): Promise<string> {
   const abs = resolveInWorkspace(rel);
   if (isSecretFile(abs)) {
@@ -395,9 +404,10 @@ async function readFile(rel: string, offset?: number, limit?: number): Promise<s
     const start = Math.max(1, offset ?? 1);
     const end = limit ? start + limit - 1 : lines.length;
     const slice = lines.slice(start - 1, end);
-    text = slice.map((l, i) => `${String(start + i).padStart(5)}|${l}`).join("\n");
+    text = slice.map((l, i) => `${String(start + i).padStart(5)}|${compactLine(l)}`).join("\n");
     return `${rel} lines ${start}-${Math.min(end, lines.length)} / ${lines.length}\n${text}`;
   }
+  text = lines.map(compactLine).join("\n");
   if (text.length > MAX_READ) {
     text = text.slice(0, MAX_READ) + "\n… [truncated]";
   }

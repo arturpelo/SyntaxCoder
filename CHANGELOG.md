@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.4
+
+- Agent pilnuje kontekstu modelu. Gdy rozmowa zajmuje ponad 70% kontekstu załadowanego w LM Studio, najstarsze wyniki narzędzi (poza 6 ostatnimi) zastępuje krótka notka: skąd pochodziły i że można je pobrać ponownie. Przycinanie trwa, aż rozmowa zajmie około 50%. Wcześniej przy długich zadaniach na wielu plikach LM Studio po cichu wycinało środek rozmowy: model zapominał, co już przeczytał, czytał to drugi raz, a agent słusznie uznawał to za kręcenie się w kółko i mógł przerwać pracę. Ponowny odczyt przyciętego wyniku nie liczy się teraz jako powtórka. Czat pokazuje komunikat, gdy coś zostało przycięte.
+- `read_file` nie wysyła modelowi obrazów wklejonych jako base64 (np. `![](data:image/png;base64,…)` w Markdownie): zamiast nich jest znacznik z rozmiarem. Linie dłuższe niż 2000 znaków (np. pliki zminifikowane) są ucinane z dopiskiem, ile znaków pominięto. Jeden plik Markdown z obrazkiem potrafił zająć kilkadziesiąt tysięcy tokenów samego base64.
+
 ## 0.34.3
 
 - Gdy LM Studio nie załaduje modelu (`400 Failed to load model`), czat czeka 5 s i ponawia zapytanie raz. Model ładuje się przy pierwszym zapytaniu, a kilka osób piszących naraz potrafiło trafić w trwające ładowanie; drugie podejście trafia już w gotowy model. Stop przerywa czekanie.

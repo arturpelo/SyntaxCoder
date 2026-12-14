@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.0
+
+- Dodano współpracę z CLI z modelem lokalnym.
+
 ## 0.34.4
 
 - Agent pilnuje kontekstu modelu. Gdy rozmowa zajmuje ponad 70% kontekstu załadowanego w LM Studio, najstarsze wyniki narzędzi (poza 6 ostatnimi) zastępuje krótka notka: skąd pochodziły i że można je pobrać ponownie. Przycinanie trwa, aż rozmowa zajmie około 50%. Wcześniej przy długich zadaniach na wielu plikach LM Studio po cichu wycinało środek rozmowy: model zapominał, co już przeczytał, czytał to drugi raz, a agent słusznie uznawał to za kręcenie się w kółko i mógł przerwać pracę. Ponowny odczyt przyciętego wyniku nie liczy się teraz jako powtórka. Czat pokazuje komunikat, gdy coś zostało przycięte.

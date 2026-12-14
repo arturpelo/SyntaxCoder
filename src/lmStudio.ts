@@ -155,6 +155,8 @@ export async function checkServer(): Promise<string> {
 
 export interface ModelInfo {
   ctxMax?: number;
+  // Kontekst, z jakim model jest teraz załadowany; brak = nie jest załadowany albo serwer tego nie podaje.
+  ctxLoaded?: number;
   // Poziomy myślenia, które LM Studio podaje dla modelu (np. off, low, xhigh, on); brak = model ich nie ma.
   reasoning?: { options: string[]; default: string };
 }
@@ -194,14 +196,16 @@ export async function modelInfo(model: string): Promise<ModelInfo> {
         (d) => d.key === model || d.variants?.includes(model) || d.loaded_instances?.some((i) => i.id === model)
       );
       const r = m?.capabilities?.reasoning;
+      const ctxLoaded = (m?.loaded_instances?.find((i) => i.id === model) ?? m?.loaded_instances?.[0])?.config?.context_length;
       info = {
-        ctxMax: (m?.loaded_instances?.find((i) => i.id === model) ?? m?.loaded_instances?.[0])?.config?.context_length ?? m?.max_context_length,
+        ctxMax: ctxLoaded ?? m?.max_context_length,
+        ctxLoaded,
         reasoning: r?.allowed_options?.length ? { options: r.allowed_options, default: r.default ?? r.allowed_options[0] } : undefined,
       };
     } else {
       const v0 = (await get("/api/v0/models")) as { data?: { id: string; loaded_context_length?: number; max_context_length?: number }[] } | undefined;
       const d = v0?.data?.find((x) => x.id === model);
-      info = { ctxMax: d?.loaded_context_length ?? d?.max_context_length };
+      info = { ctxMax: d?.loaded_context_length ?? d?.max_context_length, ctxLoaded: d?.loaded_context_length };
     }
   } catch {
     // Błąd sieci albo zła odpowiedź: bez zapamiętania, następne zapytanie spróbuje znowu.

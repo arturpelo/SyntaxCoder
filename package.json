@@ -2,7 +2,7 @@
   "name": "syntaxcoder",
   "displayName": "SyntaxCoder",
   "description": "%description%",
-  "version": "0.34.4",
+  "version": "0.35.0",
   "private": true,
   "publisher": "arturpelo",
   "author": {
@@ -76,6 +76,12 @@
       {
         "command": "syntaxcoder.addSelection",
         "title": "%cmd.addSelection%",
+        "category": "SyntaxCoder"
+      },
+      {
+        "command": "syntaxcoder.openClaudeCode",
+        "title": "%cmd.openClaudeCode%",
+        "icon": "$(terminal)",
         "category": "SyntaxCoder"
       }
     ],
@@ -297,6 +303,7 @@
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
+    "test": "tsc -p ./ && node --test \"out/test/*.test.js\"",
     "package": "vsce package",
     "publish": "vsce publish"
   },

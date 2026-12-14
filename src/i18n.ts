@@ -6,6 +6,8 @@ export type Lang = (typeof LANGS)[number];
 const en = {
   // Host
   statusTooltip: "Open SyntaxCoder chat",
+  cliNoFolder: "Open a project folder first (File → Open Folder). Claude Code keeps its sessions and history in it, in .claude-cli.",
+  cliNotInstalled: "The claude command was not found. Install Claude Code in PowerShell or a terminal: {0}",
   selectionFrom: "Selection from {0} (lines {1}–{2}):",
   busyWait: "Wait for the current answer to finish, or stop it.",
   stopped: "Stopped.",
@@ -123,6 +125,8 @@ type Dict = typeof en;
 
 const de: Dict = {
   statusTooltip: "SyntaxCoder-Chat öffnen",
+  cliNoFolder: "Öffne zuerst einen Projektordner (Datei → Ordner öffnen). Claude Code speichert dort seine Sitzungen und den Verlauf, in .claude-cli.",
+  cliNotInstalled: "Der Befehl claude wurde nicht gefunden. Installiere Claude Code in PowerShell oder im Terminal: {0}",
   selectionFrom: "Auswahl aus {0} (Zeilen {1}–{2}):",
   busyWait: "Warte, bis die aktuelle Antwort fertig ist, oder stoppe sie.",
   stopped: "Gestoppt.",
@@ -237,6 +241,8 @@ const de: Dict = {
 
 const fr: Dict = {
   statusTooltip: "Ouvrir le chat SyntaxCoder",
+  cliNoFolder: "Ouvrez d'abord un dossier de projet (Fichier → Ouvrir le dossier). Claude Code y enregistre ses sessions et son historique, dans .claude-cli.",
+  cliNotInstalled: "La commande claude est introuvable. Installez Claude Code dans PowerShell ou un terminal : {0}",
   selectionFrom: "Sélection de {0} (lignes {1}–{2}) :",
   busyWait: "Attends la fin de la réponse en cours, ou arrête-la.",
   stopped: "Arrêté.",
@@ -351,6 +357,8 @@ const fr: Dict = {
 
 const pl: Dict = {
   statusTooltip: "Otwórz czat SyntaxCoder",
+  cliNoFolder: "Najpierw otwórz folder projektu (Plik → Otwórz folder). Claude Code zapisze w nim swoje sesje i historię, w .claude-cli.",
+  cliNotInstalled: "Nie znaleziono polecenia claude. Zainstaluj Claude Code w PowerShell lub terminalu: {0}",
   selectionFrom: "Zaznaczenie z {0} (linie {1}–{2}):",
   busyWait: "Poczekaj, aż skończy się poprzednia odpowiedź, albo ją zatrzymaj.",
   stopped: "Zatrzymano.",

@@ -16,3 +16,5 @@ DEPLOY.txt
 test.*
 IntelliJ_Idea/**
 desktop.ini
+out/test/**
+docs/**

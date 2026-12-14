@@ -97,6 +97,7 @@ Nazwy komend i opisy ustawień VS Code zawsze pokazuje w swoim języku. Model do
 - `SyntaxCoder: Wybierz model LM Studio`
 - `SyntaxCoder: Ustawienia i połączenie`
 - `SyntaxCoder: Dodaj zaznaczenie do czatu`
+- `SyntaxCoder: Otwórz Claude Code (LM Studio)`
 
 ## Rozwój
 

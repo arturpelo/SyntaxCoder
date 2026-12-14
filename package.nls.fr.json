@@ -6,6 +6,7 @@
   "cmd.pickModel": "Choisir le modèle LM Studio",
   "cmd.connection": "Paramètres et connexion",
   "cmd.addSelection": "Ajouter la sélection au chat",
+  "cmd.openClaudeCode": "Ouvrir Claude Code (LM Studio)",
   "view.chat": "Chat",
   "trust.description": "SyntaxCoder écrit des fichiers et lance des commandes dans l'espace de travail, il ne fonctionne donc que dans des dossiers de confiance.",
   "cfg.host": "Hôte LM Studio (IP ou nom), ex. 127.0.0.1 ou 192.168.1.20",

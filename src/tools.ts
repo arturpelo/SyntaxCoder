@@ -10,6 +10,7 @@ import type { ToolDef } from "./lmStudio";
 const SKIP = new Set([
   "node_modules",
   ".git",
+  ".claude-cli",
   "out",
   "dist",
   ".vscode-test",

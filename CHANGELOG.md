@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.1
+
+- Przycisk uruchamiający CLI w pasku panelu czatu.
+
 ## 0.35.0
 
 - Dodano współpracę z CLI z modelem lokalnym.

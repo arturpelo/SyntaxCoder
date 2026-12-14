@@ -2,7 +2,7 @@
   "name": "syntaxcoder",
   "displayName": "SyntaxCoder",
   "description": "%description%",
-  "version": "0.35.0",
+  "version": "0.35.1",
   "private": true,
   "publisher": "arturpelo",
   "author": {
@@ -100,9 +100,14 @@
           "group": "navigation@1"
         },
         {
-          "command": "syntaxcoder.connection",
+          "command": "syntaxcoder.openClaudeCode",
           "when": "view == syntaxcoder.chat",
           "group": "navigation@2"
+        },
+        {
+          "command": "syntaxcoder.connection",
+          "when": "view == syntaxcoder.chat",
+          "group": "navigation@3"
         }
       ]
     },
